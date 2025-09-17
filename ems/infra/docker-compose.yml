@@ -1,0 +1,47 @@
+version: '3.9'
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ems-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=Password123!
+      - MYSQL_DATABASE=ems
+    ports:
+      - "3306:3306"
+    volumes:
+      - ems-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  api:
+    build:
+      context: ../server/EmployeeManagement.Api
+      dockerfile: Dockerfile
+    container_name: ems-api
+    environment:
+      - ASPNETCORE_URLS=http://+:5080
+      - ConnectionStrings__DefaultConnection=server=mysql;port=3306;database=ems;user=root;password=Password123!
+      - JWT__Key=super_secret_demo_key_change_me
+      - JWT__Issuer=ems.local
+      - JWT__Audience=ems.clients
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "5080:5080"
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+    container_name: ems-web
+    environment:
+      - VITE_API_BASE=/api
+    depends_on:
+      - api
+    ports:
+      - "5174:5174"
+volumes:
+  ems-mysql-data:
+
